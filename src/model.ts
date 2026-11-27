@@ -99,4 +99,3 @@ export function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
 }
 import type { LibrarySort } from './library-state.ts'
-

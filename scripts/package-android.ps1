@@ -23,6 +23,7 @@ $stage = (New-Item -ItemType Directory -Path (Join-Path $output ('android-build-
 $classes = (New-Item -ItemType Directory -Path (Join-Path $stage 'classes')).FullName
 $dex = (New-Item -ItemType Directory -Path (Join-Path $stage 'dex')).FullName
 $resources = Join-Path $stage 'resources.zip'
+$manifest = Join-Path $stage 'AndroidManifest.xml'
 $compiled = Join-Path $stage 'classes.jar'
 $unsigned = Join-Path $stage 'unsigned.apk'
 $aligned = Join-Path $stage 'aligned.apk'
@@ -32,10 +33,13 @@ function Invoke-BuildTool([string] $Executable, [string[]] $Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Falló $Executable ($LASTEXITCODE)." }
 }
 
+[xml] $manifestDocument = Get-Content -LiteralPath (Join-Path $main 'AndroidManifest.xml') -Raw
+$manifestDocument.DocumentElement.SetAttribute('package', 'app.aurapads.mobile')
+$manifestDocument.Save($manifest)
 Invoke-BuildTool (Join-Path $tools 'aapt2.exe') @('compile','--dir',(Join-Path $main 'res'),'-o',$resources)
 Invoke-BuildTool (Join-Path $tools 'aapt2.exe') @(
-    'link','-I',$android,'--manifest',(Join-Path $main 'AndroidManifest.xml'),'-A',$dist,
-    '--rename-manifest-package','app.aurapads.mobile','--min-sdk-version','24','--target-sdk-version','35',
+    'link','-I',$android,'--manifest',$manifest,'-A',$dist,
+    '--min-sdk-version','24','--target-sdk-version','35',
     '--version-code','1','--version-name','1.0.0','-o',$unsigned,$resources
 )
 $java = @(Get-ChildItem -LiteralPath (Join-Path $main 'java') -Filter '*.java' -File -Recurse |
